@@ -38,7 +38,7 @@ console: context bind [
 	buttons:	 none									;-- STOP and CLEAR
 	chips:		 none									;-- buttons with lines to try
 	chips-label: none
-	chips-height: 40
+	chips-row:	 32										;-- height of a row of them, with the space below
 
 	start: function [parent [object!]][
 		set 'card kit/make-card [title: "Console" icon: 'prompt]
@@ -88,29 +88,41 @@ console: context bind [
 	]
 
 	place-text: function ["Puts the text between the title and the lines to try"][
-		low: either chips/1/text [chips-height][kit/card-radius]
+		low: max kit/card-radius place-chips
 		pane/face/offset: card/offset + as-pair 1 kit/card-bar + 2
 		text-pane/resize pane card/size - as-pair 2 kit/card-bar + 2 + low
 		system/console/size: as-pair pane/columns max 1 pane/face/size/y / pane/cell/y
-		place-chips
 		refresh
 	]
 
-	place-chips: function [][
-		x: card/offset/x + 46
-		y: card/offset/y + card/size/y - (chips-height / 2)
-		chips-label/offset: as-pair card/offset/x + 14 y - 9
-		room: card/offset/x + card/size/x - 8
-		chips-label/visible?: to logic! all [pane/face/visible? chips/1/text]
+	place-chips: function [
+		"Puts the lines to try at the bottom of the card, in as many rows as they need"
+		return: [integer!]								;-- height of the rows
+	][
+		width: card/size/x - 48							;-- 46 pixels before the first chip, 2 after the last space
+		rows: make block! 5
+		room: 0											;-- left in the last row
 		foreach chip chips [
-			wide: chip/face/size/x
-			visible?: to logic! all [pane/face/visible? chip/text x + wide < room]
+			wide: chip/face/size/x + 6
+			visible?: to logic! all [pane/face/visible? chip/text wide <= width]
 			if visible? [
-				chip/face/offset: as-pair x y - 13
-				x: x + wide + 6
+				if wide > room [
+					append/only rows make block! 5
+					room: width
+				]
+				append last rows chip
+				room: room - wide
 			]
 			if chip/face/visible? <> visible? [chip/face/visible?: visible?]
 		]
+		place: card/offset + as-pair 46 card/size/y + 12 - (chips-row * length? rows)
+		chips-label/offset: place - 32x9
+		chips-label/visible?: not empty? rows
+		foreach row rows [
+			kit/place-buttons row place 6
+			place/y: place/y + chips-row
+		]
+		chips-row * (length? rows) + 8
 	]
 
 	set-chips: function ["Shows lines that the user can try" lines [block!]][

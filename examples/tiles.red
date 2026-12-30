@@ -5,8 +5,13 @@ Red [
 	Needs:	 View
 	Usage:	 {
 		Click on any tile that is adjacent to the empty space, and it will shift to that space. This version starts in
-		order: ask someone else to mess it up for you first.
+		order: ask someone else to mess it up for you first, or type MIX in the console.
 	}
+]
+
+mix: func ["Clicks on 999 random tiles"][
+	loop 999 [do-actor random/only empty/parent/pane none 'click]
+	exit
 ]
 
 view/tight [

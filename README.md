@@ -16,7 +16,7 @@ The toolchain needs the target `Web`. Run this command in this folder:
 redc -r -t Web -o site/index.html try-red.red
 ```
 
-`try-red.red` includes three files of Red's console (`help.red`, `engine.red`, `auto-complete.red`). Their paths are at the head of `try-red.red`: change them if Red's sources are elsewhere.
+`try-red.red` includes three files of Red's console (`help.red`, `engine.red`, `auto-complete.red`). It takes them from [Red's sources](https://github.com/red/red), in a folder `red` beside this one. If yours are elsewhere, change the paths at the head of `try-red.red`.
 
 The same files also make a [program for Windows](#program-for-windows).
 
@@ -126,7 +126,7 @@ script %hello.red #include-binary %examples/hello.red
 | `title` | Name in the list |
 | `about` | A few words under the name |
 | `notes` | Text above the editor. It accepts `*bold*`, `_italic_`, `` `code` `` and `[links](https://...)` |
-| `try` | A line that the visitor can send to the console with a click. Several are accepted |
+| `try` | A line that the visitor can send to the console with a click. Several are accepted. Keep them under 30 characters: a small phone hides a longer one |
 | `icon` | Draw commands for a picture of 52x40 pixels |
 
 Only `title` and `about` are required. Without `icon`, the picture comes from `pictures.webp`. This file has 8 pictures of 104x80 pixels per row. The word `pictures`, at the head of the catalog, gives their names in order.

@@ -159,7 +159,7 @@ Red [
 		about "Type a formula, see it move"
 		notes {The text becomes a function while you type it. The slider changes `a`, and a larger window shows more of the
 			curve.}
-		try {formula/text: "sin (x * x) * a"}
+		try {formula/text: "sin x * x * a"}
 		try {formula/text: "x * sin x * a"}
 
 	script %tree.red #include-binary %examples/tree.red
@@ -226,8 +226,8 @@ Red [
 		title "Tile game"
 		about "The puzzle of the 15 tiles"
 		notes {There is no table with the places of the tiles: the window itself is the state of the game. Once it runs,
-			the line under the console mixes the tiles: it clicks on 999 of them.}
-		try {loop 999 [do-actor random/only empty/parent/pane none 'click]}
+			`mix` clicks on 999 random tiles.}
+		try {mix}
 
 	script %paint.red #include-binary %examples/paint.red
 		title "Paint"

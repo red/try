@@ -6,7 +6,7 @@ Red [
 	File:	 %try-red.red
 	Icon:	 %try-red.ico
 	Tabs:	 4
-	Version: 0.1.11
+	Version: 0.1.12
 	Needs:	 [View JSON CSV WebP]
 	Config:	 [gui-console?: yes red-help?: yes]
 	Rights:  "Copyright (C) 2026 Red Foundation. All rights reserved."
@@ -22,11 +22,11 @@ Red [
 
 #include %src/bridge.red
 
-;-- Parts of the Red consoles, in the source tree of the toolchain
+;-- Parts of the Red consoles, from the sources of Red in the folder beside this one
 
-#include %../red-wasm/environment/console/help.red
-#include %../red-wasm/environment/console/engine.red
-#include %../red-wasm/environment/console/auto-complete.red
+#include %../red/environment/console/help.red
+#include %../red/environment/console/engine.red
+#include %../red/environment/console/auto-complete.red
 
 ;-- Examples and lessons
 

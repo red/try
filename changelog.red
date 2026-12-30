@@ -6,6 +6,11 @@ Red [
 	}
 ]
 [
+	0.1.12 30-Dec-2026 [
+		{Examples: all the "Try" lines are shown, on two or three rows when the console is narrow. Small windows and phones hid some of
+			them.}
+		{[Tile game](?tiles): `mix` in the console clicks on 999 random tiles.}
+	]
 	0.1.11 30-Dec-2026 [
 		{Examples: the "Try" lines under the console appear when you click *Run*. Most of them gave an error before that.}
 	]
