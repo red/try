@@ -76,7 +76,11 @@ $user["age"] = 32;}
 		step "From left to right"
 			in "PHP" {echo 2 + 3 * 4;    // 14}
 			try {2 + 3 * 4}
-			{No operator has priority over another one: Red reads from left to right. Parentheses do the rest:}
+			{No operator has priority over another one: Red reads from left to right.}
+			{*It is a huge improvement for programmers*: there are no priorities to remember. PHP ranks its operators
+				on about 30 levels, and you need this table in mind to write a line, then each time you read one. In
+				Red, one rule replaces it, for all the operators, even the ones that you create.}
+			{Parentheses do the rest:}
 			try {2 + (3 * 4)}
 			{The argument of a function includes the operators that follow it:}
 			try {absolute 3 - 10}

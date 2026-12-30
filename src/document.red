@@ -8,8 +8,9 @@ Red [
 		See https://github.com/red/red/blob/master/BSL-License.txt
 	}
 	Notes:	 {
-		A document is a scrolling panel with items, one under the other. Each kind of item has a function that gives
-		it a width, puts its faces at the top left, and returns its height.
+		A document has items, one under the other, and moves up and down. Each kind of item has a function that gives
+		it a width, puts its faces at the top left, and returns its height. On Windows, a window with hundreds of
+		faces is slow to move, so the scroller draws them (see KIT), and sends them the events of the mouse.
 	}
 ]
 
@@ -24,6 +25,7 @@ document: context bind [
 		scroller: none
 		items:	  none
 		width:	  0
+		anchor:	  none									;-- face that keeps its place on the screen when the content changes
 	]
 
 	make-document: func [parent [object!] return: [object!] /local new][
@@ -32,12 +34,9 @@ document: context bind [
 		new
 	]
 
-	set-items: function ["Replaces the content" target [object!] items [block!]][
-		faces: make block! 40
-		foreach item items [append faces item/faces]
+	set-items: func ["Replaces the content, the next call of PLACE shows it" target [object!] items [block!]][
 		target/items: items
 		target/width: 0
-		target/scroller/content/pane: faces
 		target/scroller/place: 0.0
 	]
 
@@ -48,18 +47,26 @@ document: context bind [
 		width: size/x - 14
 		if width <> target/width [
 			target/width: width
-			content: scroller/content
-			faces: content/pane
-			content/pane: none							;-- on Windows, a new size takes time when the face is shown
+			anchor: target/anchor
+			if anchor [top: anchor/offset/y]
+			kit/set-content scroller make block! 0 0	;-- a face takes a new size faster when it is not shown
+			faces: make block! 40
 			y: 0
 			foreach item target/items [
 				if y > 0 [y: y + item/gap]
 				tall: item/fit width
-				foreach face item/faces [face/offset: face/offset + as-pair 0 y]
+				foreach face item/faces [
+					if face/type = 'rich-text [prose/color-styles face]	;-- the look may have changed since the last time
+					face/offset: face/offset + as-pair 0 y
+					append faces face
+				]
 				y: y + tall
 			]
-			content/size: as-pair size/x y + 24
-			content/pane: faces
+			if anchor [
+				scroller/place: scroller/place + anchor/offset/y - top
+				target/anchor: none
+			]
+			kit/set-content scroller faces y + 24
 		]
 		kit/scroll-to scroller scroller/place
 	]
@@ -138,16 +145,12 @@ document: context bind [
 	]
 
 	row-actors: object [
-		on-over: func [face [object!] event [event!]][
-			paint-row face/extra pick [normal hover] event/away?
-			none										;-- the panel also receives the event
-		]
-		on-up: func [face [object!] event [event!] /local row][
+		on-over: func [face [object!] event [event! object!]][paint-row face/extra pick [normal hover] event/away?]
+		on-up: func [face [object!] event [event! object!] /local row][
 			row: face/extra
 			if within? event/offset 0x0 face/size [
 				unless face/parent/extra/moved? [row/action]
 			]
-			none
 		]
 	]
 
@@ -207,20 +210,18 @@ document: context bind [
 	]
 
 	code-actors: object [
-		on-over: func [face [object!] event [event!] /local pane lit?][
+		on-over: func [face [object!] event [event! object!] /local pane lit?][
 			pane: face/extra
 			lit?: not event/away?
 			if lit? <> pane/bar-lit? [
 				pane/bar-lit?: lit?
 				text-pane/paint pane
 			]
-			none
 		]
-		on-up: func [face [object!] event [event!]][
+		on-up: func [face [object!] event [event! object!]][
 			if within? event/offset 0x0 face/size [
 				unless face/parent/extra/moved? [console/run-line copy face/extra/text]
 			]
-			none
 		]
 	]
 
@@ -230,7 +231,7 @@ document: context bind [
 		source	[string!]
 		return: [object!]
 	][
-		pane: text-pane/make-pane [wrap?: yes padding: 14x9]
+		pane: text-pane/make-pane compose [wrap?: yes padding: 14x9 name: (name)]
 		repend pane/text [newline source]			;-- the name of the language is on the first line
 		repend pane/runs [1 1 + length? pane/text 'card-ink]
 		text-pane/set-font pane
@@ -239,27 +240,18 @@ document: context bind [
 		pane/face/actors: none
 		pane/face/flags: none
 		pane/face/options/cursor: 'arrow
-		size: kit/measure name theme/fonts/small-label
-		label: make face! compose [
-			type: 'base
-			offset: 0x0
-			size: (as-pair size/x + 2 18)
-			text: (name)
-			color: clear-color
-			font: theme/fonts/card-label
-			para: make para! [align: 'left v-align: 'top]
-		]
 		make item! [
-			faces: reduce [pane/face label]
-			fit: func [width [integer!] return: [integer!]][
-				faces/2/offset: 14x7
-				fit-code faces/1/extra width
-			]
+			faces: reduce [pane/face]
+			fit: func [width [integer!] return: [integer!]][fit-code faces/1/extra width]
 		]
 	]
 
 	paint-other-box: function [pane [object!] origin first-row last-row][
-		append pane/commands compose [fill-pen other-color box 0x0 (pane/size) 9]
+		append pane/commands compose [
+			fill-pen other-color box 0x0 (pane/size) 9
+			font (theme/fonts/small-label) pen card-ink text 14x7 (pane/name)
+			font (theme/fonts/code)
+		]
 	]
 
 	make-button-item: func [button [object!] return: [object!]][

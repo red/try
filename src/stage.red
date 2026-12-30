@@ -17,11 +17,13 @@ stage: context bind [
 	start: func [parent [object!] run [function!]][
 		face: make face! [
 			type: 'base
-			color: clear-color
+			color: page-color
+			options: [ground: page-color]
 			enabled?: no
 		]
 		button: kit/make-button [
 			look: 'main
+			ground: 'clear-color
 			text: "Run"
 			icon: 'run
 			height: 44

@@ -34,8 +34,8 @@ editor: context bind [
 				]
 			]
 		]
-		run: kit/make-button [look: 'main text: "Run" icon: 'run height: 30 action: does [on-run]]
-		reset: kit/make-button [text: "Reset" icon: 'reset height: 30 action: does [on-reset]]
+		run: kit/make-button [look: 'main ground: 'title-color text: "Run" icon: 'run height: 30 action: does [on-run]]
+		reset: kit/make-button [ground: 'title-color text: "Reset" icon: 'reset height: 30 action: does [on-reset]]
 		reset/face/visible?: no
 		append parent/pane reduce [card/face pane/face pane/caret-face run/face reset/face]
 		append text-pane/panes pane

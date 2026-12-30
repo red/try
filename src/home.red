@@ -42,8 +42,15 @@ home: context bind [
 		]
 		set 'intro prose/make-text words 460 theme/fonts/body
 		set 'buttons reduce [
-			kit/make-button [look: 'main text: "Browse the examples" height: 38 padding: 18 action: :show-examples]
-			kit/make-button [text: "Learn Red" height: 38 padding: 18 action: :show-tutorials]
+			kit/make-button [
+				look: 'main
+				ground: 'clear-color					;-- over the floor
+				text: "Browse the examples"
+				height: 38
+				padding: 18
+				action: :show-examples
+			]
+			kit/make-button [ground: 'clear-color text: "Learn Red" height: 38 padding: 18 action: :show-tutorials]
 		]
 		set 'faces reduce [floor/make-face heading intro buttons/1/face buttons/2/face]
 		append parent/pane faces

@@ -49,6 +49,7 @@ runner: context bind [
 			give-turn pick [app script] same? main event/window
 			any [
 				text-pane/catch-tab event
+				kit/send-wheel event
 				if same? main event/window [kit/check-press face event]
 			]
 		]

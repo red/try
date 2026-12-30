@@ -171,8 +171,15 @@ lessons: context bind [
 			width: 96
 			action: does [show-step step + 1]
 		]
-		set 'dots make face! [type: 'base size: 200x16 offset: 0x0 color: clear-color enabled?: no]
-		append parent/pane reduce [to-list/face to-previous/face to-next/face dots]
+		set 'dots make face! [
+			type: 'base
+			size: 200x16
+			offset: 0x0
+			color: page-color
+			options: [ground: page-color]
+			enabled?: no
+		]
+		append parent/pane reduce [dots to-list/face to-previous/face to-next/face]
 		foreach chapter chapters [chapter/row: make-chapter-row chapter]
 		set 'opened any [find-chapter first chapters]
 		set [count total] 0
@@ -307,13 +314,11 @@ lessons: context bind [
 		index/scroller/place: place
 	]
 
-	open-chapter: function ["Shows the lessons of a chapter, or hides them" chapter [object!]][
-		face: chapter/row/face
-		top: face/offset/y
-		set 'opened unless same? chapter opened [chapter]
+	open-chapter: func ["Shows the lessons of a chapter, or hides them" chapter [object!]][
+		opened: unless same? chapter opened [chapter]
 		fill-list
+		index/anchor: chapter/row/face					;-- the row stays under the mouse
 		pages/arrange
-		kit/scroll-to index/scroller index/scroller/place + face/offset/y - top	;-- the row stays under the mouse
 		if opened [show-chapter]
 	]
 
@@ -373,16 +378,14 @@ lessons: context bind [
 	]
 
 	tile-actors: object [
-		on-over: func [face [object!] event [event!]][
+		on-over: func [face [object!] event [event! object!]][
 			face/extra/3: pick [normal hover] event/away?
 			draw-tile face
-			none
 		]
-		on-up: func [face [object!] event [event!]][
+		on-up: func [face [object!] event [event! object!]][
 			if within? event/offset 0x0 face/size [
 				choose-track unless track = face/extra/1 [face/extra/1]	;-- a second click cancels the choice
 			]
-			none
 		]
 	]
 
@@ -447,18 +450,19 @@ lessons: context bind [
 
 	place: function ["Puts the list or the step in an area" offset [pair!] size [pair!]][
 		listed?: none? current
-		index/scroller/face/visible?: listed?
-		kit/show-faces next get-faces not listed?
 		either listed? [
 			document/place index offset size
 		][
+			document/place page offset + 0x38 size - as-pair 0 foot-height + 38
+		]
+		index/scroller/face/visible?: listed?
+		kit/show-faces reduce [page/scroller/face to-list/face to-next/face dots] not listed?
+		kit/show-faces reduce [to-previous/face] to logic! all [not listed? step > 1]
+		unless listed? [
 			to-list/face/offset: offset + -6x0
-			room: size - as-pair 0 foot-height + 38
-			document/place page offset + 0x38 room
 			last?: step = length? current/steps
 			kit/set-label to-next either last? ["Finish"]["Next"]
 			y: offset/y + size/y - (foot-height / 2)
-			to-previous/face/visible?: step > 1
 			kit/place-buttons reduce [to-previous] as-pair offset/x y 10
 			kit/place-buttons reduce [to-next] as-pair offset/x + size/x - 14 y -10
 			draw-dots as-pair offset/x + (size/x / 2) - 100 y - 8

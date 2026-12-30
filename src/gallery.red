@@ -146,6 +146,10 @@ gallery: context bind [
 			prose/make-text "" 400 theme/fonts/heading
 			prose/make-text "" 400 theme/fonts/body
 		]
+		foreach text info [
+			text/color: page-color
+			append text/options [ground: page-color]
+		]
 		append parent/pane info
 	]
 

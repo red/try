@@ -176,16 +176,14 @@ pages: context bind [
 	change-look: function ["Paints the page again with other colors" look [word!]][
 		write runner/home/:look-file form look
 		theme/set-look look
-		unless try-red-bridge/page? [window/flags: find-flags]	;-- for the title bar
 		window/color: page-color
 		floor/show-look
-		foreach-face window [
-			case [
-				face/type = 'panel	   [face/color: page-color]
-				face/type = 'rich-text [prose/color-styles face]
-				face/draw			   [face/draw: face/draw]
+		if kit/drawn? [									;-- the faces of the lists are not in the window
+			foreach target reduce [gallery/list lessons/index lessons/page changelog/page][
+				foreach face target/scroller/faces [kit/color-face face]
 			]
 		]
+		foreach-face window [kit/color-face face]
 	]
 
 	start-bar: function [][
@@ -198,15 +196,29 @@ pages: context bind [
 			actors: object [on-up: func [face [object!] event [event!]][open-page 'home]]
 		]
 		set 'tabs reduce [
-			kit/make-button [look: 'tab text: "Home" action: does [open-page 'home]]
-			kit/make-button [look: 'tab text: "Examples" action: does [open-page 'examples]]
-			kit/make-button [look: 'tab text: "Tutorials" action: does [open-page 'tutorials]]
-			kit/make-button [look: 'tab text: "Changelog" action: does [open-page 'changelog]]
+			kit/make-button [look: 'tab ground: 'bar-color text: "Home" action: does [open-page 'home]]
+			kit/make-button [look: 'tab ground: 'bar-color text: "Examples" action: does [open-page 'examples]]
+			kit/make-button [look: 'tab ground: 'bar-color text: "Tutorials" action: does [open-page 'tutorials]]
+			kit/make-button [look: 'tab ground: 'bar-color text: "Changelog" action: does [open-page 'changelog]]
 		]
 		set 'links reduce [
-			kit/make-button [look: 'plain text: "Download" action: does [browse https://www.red-lang.org/p/download.html]]
-			kit/make-button [look: 'link text: "GitHub" action: does [browse https://github.com/red/red]]
-			kit/make-button [look: 'link text: "Docs" action: does [browse https://github.com/red/docs/blob/master/en/SUMMARY.adoc]]
+			kit/make-button [
+				ground: 'bar-color
+				text: "Download"
+				action: does [browse https://www.red-lang.org/p/download.html]
+			]
+			kit/make-button [
+				look: 'link
+				ground: 'bar-color
+				text: "GitHub"
+				action: does [browse https://github.com/red/red]
+			]
+			kit/make-button [
+				look: 'link
+				ground: 'bar-color
+				text: "Docs"
+				action: does [browse https://github.com/red/docs/blob/master/en/SUMMARY.adoc]
+			]
 		]
 		set 'panel-tabs make block! 3
 		repeat index 3 [

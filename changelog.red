@@ -6,6 +6,22 @@ Red [
 	}
 ]
 [
+	0.1.14 30-Dec-2026 [
+		{Tutorials for [JavaScript](?javascript), [Python](?python), [PHP](?php) and [Java](?java): "What will surprise you" explains
+			why the operators of Red have no priorities.}
+		#if config/OS = 'Windows [
+			{The window no longer lags behind the mouse when you drag it. Each page that you visited made it slower.}
+			{After a click on the switch of look, code and links have the right colors in all the pages.}
+		]
+	]
+	#if config/OS = 'Windows [
+		0.1.13 30-Dec-2026 [
+			{The wheel scrolls what is under the mouse, even if the option of Windows "Scroll inactive windows when hovering over them" is
+				off.}
+			{The title bar of the window keeps the look of the page. From the second click on the switch, it had the opposite one.}
+			{Tutorials: a click on a language or on a chapter no longer shows the old list under the new one for a moment.}
+		]
+	]
 	0.1.12 30-Dec-2026 [
 		{Examples: all the "Try" lines are shown, on two or three rows when the console is narrow. Small windows and phones hid some of
 			them.}

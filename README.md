@@ -24,7 +24,7 @@ Search engines and the previews of links can show the title and the description 
 
 ## Put it online
 
-Copy `site/index.html` to the root of the site.
+Copy `index.html` to the root of the site.
 
 * **HTTPS** is needed to copy text from the page, to paste with the mouse, and for the example that uses the camera.
 * **Compression:** let the server compress HTML files. The download is then a third smaller.
@@ -87,7 +87,7 @@ The page also waits while a script reads an address. If the other site is slow, 
 | `examples/` | The scripts, their list `catalog.red`, and their pictures `pictures.webp` |
 | `tutorials/` | The lessons: one file in `tour/` for each chapter of the tour, and one file for each language |
 | `changelog.red` | The changes of each version, for the page "Changelog" |
-| `site/` | The page, made by the build. This folder is not in the repository |
+| `index.html` | The page, made by the build. It is not in the repository |
 
 `src/bridge.red` is compiled. It connects `print` and `ask` to the console of the page. The other components are interpreted: the page contains them as texts, and the example "This page" shows them.
 

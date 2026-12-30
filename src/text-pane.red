@@ -78,10 +78,10 @@ text-pane: context bind [
 			type: 'base
 			offset: 0x0
 			size: 100x100
-			color: glass-color
+			color: card-color
 			flags: [all-over focusable]
 		]
-		pane/face/options: copy [cursor: I-beam]
+		pane/face/options: copy [cursor: I-beam ground: card-color]
 		pane/face/extra: pane
 		pane/face/actors: pane-actors
 		pane/caret-face: make face! compose/deep [

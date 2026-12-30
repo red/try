@@ -6,7 +6,7 @@ Red [
 	File:	 %try-red.red
 	Icon:	 %try-red.ico
 	Tabs:	 4
-	Version: 0.1.12
+	Version: 0.1.14
 	Needs:	 [View JSON CSV WebP]
 	Config:	 [gui-console?: yes red-help?: yes]
 	Rights:  "Copyright (C) 2026 Red Foundation. All rights reserved."
@@ -16,7 +16,7 @@ Red [
 	}
 ]
 
-;-- The page:			 redc -r -t Web -o site/index.html try-red.red
+;-- The page:			 redc -r -t Web -o index.html try-red.red
 ;-- Program for Windows: redc -r -t Windows try-red.red
 ;-- All the paths, here and in the other files, start from the folder of this script.
 

@@ -93,13 +93,13 @@ prose: context bind [
 	]
 
 	text-actors: object [
-		on-over: func [face [object!] event [event!] /local shape][
+		on-over: func [face [object!] event [event! object!] /local shape][
 			unless empty? face/extra [
 				shape: pick [hand arrow] to logic! all [not event/away? find-link face event/offset]
 				if shape <> face/options/cursor [face/options/cursor: shape]
 			]
 		]
-		on-up: func [face [object!] event [event!] /local address][
+		on-up: func [face [object!] event [event! object!] /local address][
 			unless empty? face/extra [
 				if address: find-link face event/offset [
 					either #"?" = first address [

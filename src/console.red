@@ -51,13 +51,19 @@ console: context bind [
 			on-time: func [face [object!] event [event!]][if to-paint? [refresh]]
 		]
 		set 'buttons reduce [
-			kit/make-button [icon: 'clear height: 30 width: 34 action: does [clear-text text-pane/activate-pane pane]]
-			kit/make-button [text: "Stop" icon: 'stop height: 30 action: does [runner/stop]]
+			kit/make-button [
+				ground: 'title-color
+				icon: 'clear
+				height: 30
+				width: 34
+				action: does [clear-text text-pane/activate-pane pane]
+			]
+			kit/make-button [ground: 'title-color text: "Stop" icon: 'stop height: 30 action: does [runner/stop]]
 		]
 		buttons/2/face/visible?: no
 		set 'chips make block! 5
 		loop 5 [
-			append chips chip: kit/make-button [height: 26 padding: 10 font: theme/fonts/small-code]
+			append chips chip: kit/make-button [ground: 'card-color height: 26 padding: 10 font: theme/fonts/small-code]
 			chip/face/visible?: no
 			chip/action: does compose [run-line get in (chip) 'text]
 		]
@@ -65,7 +71,8 @@ console: context bind [
 			type: 'base
 			text: "Try"
 			size: 30x18
-			color: clear-color
+			color: card-color
+			options: [ground: card-color]
 			font: theme/fonts/card-label
 			para: make para! [align: 'left v-align: 'top]
 		]

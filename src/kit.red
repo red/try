@@ -23,6 +23,18 @@ kit: context bind [
 		size-text probe-face
 	]
 
+	color-face: function [
+		"Gives the colors of the current look to a face: its option GROUND is the name of the color behind it"
+		face [object!]
+	][
+		ground: all [face/options select face/options 'ground]
+		if ground [face/color: get ground]				;-- on Windows, each transparent face slows down the moves of the window
+		case [
+			face/type = 'rich-text [prose/color-styles face]
+			face/draw			   [face/draw: face/draw]
+		]
+	]
+
 	show-faces: function ["Shows or hides several faces" faces [block!] visible? [logic!]][
 		foreach face faces [
 			if face/visible? <> visible? [face/visible?: visible?]
@@ -57,10 +69,45 @@ kit: context bind [
 		]
 	]
 
+	send-wheel: function [
+		"Gives the wheel to the face under the mouse: with a setting of Windows, the face that has the keyboard gets it"
+		event	[event!]
+		return: [word! none!]							;-- 'STOP if a face uses the wheel there
+	][
+		if event/type <> 'wheel [return none]
+		face: event/face
+		place: event/offset
+		if all [face/type <> 'window within? place 0x0 face/size][return none]
+		while [face/type <> 'window][
+			place: place + face/offset
+			face: face/parent
+		]
+		until [
+			below: none
+			foreach child any [face/pane []][
+				if all [child/visible? child/enabled? within? place child/offset child/size][below: child]
+			]
+			if below [
+				place: place - below/offset
+				face: below
+			]
+			none? below
+		]
+		while [face][
+			if all [face/actors in face/actors 'on-wheel][
+				system/view/awake/with event face
+				return 'stop
+			]
+			face: face/parent
+		]
+		none
+	]
+
 	;-- Buttons
 
 	button!: object [
 		look:	  'plain								;-- name in THEME/LOOKS
+		ground:	  'page-color							;-- name of the color behind the button
 		text:	  none
 		icon:	  none									;-- name in ART/ICONS
 		icon-last?: no									;-- the icon comes after the text
@@ -86,8 +133,8 @@ kit: context bind [
 		button/face: make face! [
 			type: 'base
 			offset: 0x0
-			color: clear-color
-			options: [cursor: hand]
+			color: get button/ground
+			options: compose [cursor: hand ground: (button/ground)]
 			actors: button-actors
 		]
 		button/face/extra: button
@@ -158,9 +205,9 @@ kit: context bind [
 	]
 
 	button-actors: object [
-		on-over: func [face [object!] event [event!]][paint-button face/extra pick [normal hover] event/away?]
-		on-down: func [face [object!] event [event!]][paint-button face/extra 'pressed]
-		on-up:	 func [face [object!] event [event!] /local button][
+		on-over: func [face [object!] event [event! object!]][paint-button face/extra pick [normal hover] event/away?]
+		on-down: func [face [object!] event [event! object!]][paint-button face/extra 'pressed]
+		on-up:	 func [face [object!] event [event! object!] /local button][
 			button: face/extra
 			paint-button button 'hover
 			if within? event/offset 0x0 face/size [button/action]
@@ -240,60 +287,122 @@ kit: context bind [
 		if card/label [card/label/1: title]
 	]
 
-	;-- Panels with a content that moves up and down
+	;-- Lists and pages that move up and down
+
+	drawn?: not try-red-bridge/page?					;-- the faces of a content are not in the window, a single face draws them
 
 	scroller!: object [
 		face:	 none									;-- shows a part of the content
-		content: none
+		content: none									;-- panel with the faces, unless they are drawn
 		bar:	 none
+		faces:	 []
+		height:	 0										;-- of the content
 		place:	 0.0									;-- pixels hidden above
 		aim:	 0.0									;-- where PLACE goes, step by step
 		grip:	 none									;-- [mouse place] while the content or the bar is dragged
 		moved?:	 no										;-- the last press was not a click
+
+		;-- If the faces are drawn:
+		mouse:	 none									;-- its place, if it is there
+		lit:	 none									;-- face of the content under the mouse
+		held:	 none									;-- face of the content that got the last press
 	]
 
 	make-scroller: function [return: [object!]][
 		scroller: make scroller! []
-		scroller/content: make face! [
-			type: 'panel
-			offset: 0x0
-			size: 0x0
-			color: page-color							;-- a panel cannot be transparent on Windows
-			pane: make block! 40
-		]
 		scroller/bar: make face! [
 			type: 'base
 			size: 8x40
-			color: clear-color
+			color: page-color
+			options: [ground: page-color]
 			visible?: no
 			flags: [all-over]
 			draw: copy [pen off fill-pen grip-color box 1x0 7x40 3]
 			actors: bar-actors
 		]
-		scroller/face: make face! [
-			type: 'panel
-			offset: 0x0
-			size: 0x0
-			color: page-color							;-- a panel cannot be transparent on Windows
-			pane: reduce [scroller/content scroller/bar]
-			actors: scroller-actors
+		scroller/face: either drawn? [
+			make face! [
+				type: 'base
+				offset: 0x0
+				size: 0x0
+				color: page-color
+				flags: [all-over]
+				options: make block! [cursor: arrow ground: page-color]
+				draw: make block! 60
+				pane: reduce [scroller/bar]
+				actors: scroller-actors
+			]
+		][
+			scroller/content: make face! [
+				type: 'panel
+				offset: 0x0
+				size: 0x0
+				color: page-color
+				options: [ground: page-color]
+			]
+			scroller/content/extra: scroller
+			make face! [
+				type: 'panel
+				offset: 0x0
+				size: 0x0
+				color: page-color
+				options: [ground: page-color]
+				pane: reduce [scroller/content scroller/bar]
+				actors: scroller-actors
+			]
 		]
-		scroller/face/extra: scroller/bar/extra: scroller/content/extra: scroller
+		scroller/face/extra: scroller/bar/extra: scroller
 		scroller
 	]
 
+	set-content: function [
+		"Replaces the content, the next call of SCROLL-TO shows it"
+		scroller [object!]
+		faces	 [block!]
+		height	 [number!]
+	][
+		scroller/faces: faces
+		scroller/height: height
+		either drawn? [
+			foreach face faces [face/parent: scroller/face]
+		][
+			scroller/content/size: as-pair scroller/face/size/x height
+			scroller/content/pane: faces
+		]
+	]
+
+	draw-content: function ["Draws what can be seen of the content" scroller [object!]][
+		commands: scroller/face/draw
+		modify commands 'owned none						;-- a single refresh, at the end
+		clear commands
+		top: round/to scroller/place 1
+		end: top + scroller/face/size/y
+		foreach face scroller/faces [
+			if all [face/offset/y < end face/offset/y + face/size/y > top][
+				place: face/offset - as-pair 0 top
+				repend commands either face/type = 'rich-text [['text place face]][['translate place face/draw]]
+			]
+		]
+		scroller/face/draw: commands
+	]
+
 	get-limit: func ["Highest place" scroller [object!] return: [number!]][
-		max 0 scroller/content/size/y - scroller/face/size/y
+		max 0 scroller/height - scroller/face/size/y
 	]
 
 	scroll-to: function [scroller [object!] place [number!]][
 		limit: get-limit scroller
 		scroller/place: to float! max 0 min place limit
-		scroller/content/offset: as-pair 0 negate round/to scroller/place 1
+		either drawn? [
+			follow-mouse scroller
+			draw-content scroller
+		][
+			scroller/content/offset: as-pair 0 negate round/to scroller/place 1
+		]
 		bar: scroller/bar
 		either limit > 0 [
 			room: scroller/face/size
-			long: to integer! max 32 room/y * room/y / scroller/content/size/y
+			long: to integer! max 32 room/y * room/y / scroller/height
 			bar/size: as-pair 8 long
 			bar/offset: as-pair room/x - 9 to integer! room/y - long * scroller/place / limit
 			bar/draw/7: as-pair 7 long
@@ -306,6 +415,56 @@ kit: context bind [
 	slide-to: func ["Scrolls step by step" scroller [object!] place [number!]][
 		scroller/aim: to float! max 0 min place get-limit scroller
 		unless scroller/face/rate [scroller/face/rate: 60]	;-- a new value would restart the timer
+	]
+
+	;-- Events of a content that is drawn
+
+	pointer: object [									;-- what the actors of its faces read in an event
+		offset: 0x0
+		away?:	no
+	]
+
+	send-event: function [
+		"Calls an actor of a face of the content"
+		scroller [object!]
+		child	 [object! none!]
+		name	 [word!]
+		away?	 [logic!]								;-- the mouse has left it
+	][
+		unless all [child child/actors actor: select child/actors name][exit]
+		pointer/away?: away?
+		if scroller/mouse [pointer/offset: scroller/mouse - child/offset + as-pair 0 to integer! scroller/place]
+		actor child pointer
+	]
+
+	find-child: function ["Returns the face of the content under the mouse" scroller [object!] return: [object! none!]][
+		unless scroller/mouse [return none]
+		place: scroller/mouse + as-pair 0 to integer! scroller/place
+		found: none
+		foreach face scroller/faces [
+			if all [face/enabled? within? place face/offset face/size][found: face]
+		]
+		found
+	]
+
+	follow-mouse: function [
+		"Tells the faces of the content that the mouse has come or gone"
+		scroller [object!]
+		return:	 [logic!]								;-- one of them can have another look
+	][
+		child: find-child scroller
+		if all [scroller/held not same? child scroller/held][child: none]	;-- a press keeps the mouse
+		moved?: not same? child scroller/lit
+		if moved? [
+			send-event scroller scroller/lit 'on-over yes
+			scroller/lit: child
+		]
+		if any [moved? all [child child/type = 'rich-text]][	;-- a text has another shape of the mouse on its links
+			send-event scroller child 'on-over no
+		]
+		shape: any [all [child child/options child/options/cursor] 'arrow]
+		if shape <> scroller/face/options/cursor [scroller/face/options/cursor: shape]
+		moved?
 	]
 
 	scroller-actors: object [
@@ -327,16 +486,40 @@ kit: context bind [
 			scroller: face/extra
 			scroller/moved?: no
 			scroller/grip: reduce [get-mouse scroller event scroller/place]
+			if drawn? [
+				scroller/mouse: event/offset
+				follow-mouse scroller
+				scroller/held: scroller/lit
+				send-event scroller scroller/held 'on-down no
+				draw-content scroller
+			]
 		]
 		on-over: func [face [object!] event [event!] /local scroller step][
 			scroller: face/extra
+			scroller/mouse: unless event/away? [event/offset]
 			if all [scroller/grip event/down?][
 				step: scroller/grip/1 - get-mouse scroller event
 				if 6 < absolute step [scroller/moved?: yes]
-				if scroller/moved? [scroll-to scroller scroller/grip/2 + step]
+				if scroller/moved? [
+					scroll-to scroller scroller/grip/2 + step
+					exit
+				]
+			]
+			if all [drawn? follow-mouse scroller][draw-content scroller]
+		]
+		on-up: func [face [object!] event [event!] /local scroller child][
+			scroller: face/extra
+			scroller/grip: none
+			if drawn? [
+				child: scroller/held
+				scroller/held: none
+				scroller/mouse: event/offset
+				send-event scroller child 'on-up no
+				unless face/visible? [scroller/mouse: none]	;-- the click has opened another page
+				follow-mouse scroller
+				draw-content scroller
 			]
 		]
-		on-up: func [face [object!] event [event!]][face/extra/grip: none]
 	]
 
 	get-mouse: function ["Height of the mouse in the panel" scroller [object!] event [event!] return: [number!]][
