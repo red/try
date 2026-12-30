@@ -13,7 +13,7 @@ The page of `try.red-lang.org`. Visitors write Red code in an editor, run it, an
 The toolchain needs the target `Web`. Run this command in this folder:
 
 ```
-redc -r -t Web -o site/index.html try-red.red
+redc -r -t Web -o index.html try-red.red
 ```
 
 `try-red.red` includes three files of Red's console (`help.red`, `engine.red`, `auto-complete.red`). It takes them from [Red's sources](https://github.com/red/red), in a folder `red` beside this one. If yours are elsewhere, change the paths at the head of `try-red.red`.
@@ -87,7 +87,7 @@ The page also waits while a script reads an address. If the other site is slow, 
 | `examples/` | The scripts, their list `catalog.red`, and their pictures `pictures.webp` |
 | `tutorials/` | The lessons: one file in `tour/` for each chapter of the tour, and one file for each language |
 | `changelog.red` | The changes of each version, for the page "Changelog" |
-| `site/` | The page, ready to be copied |
+| `site/` | The page, made by the build. This folder is not in the repository |
 
 `src/bridge.red` is compiled. It connects `print` and `ask` to the console of the page. The other components are interpreted: the page contains them as texts, and the example "This page" shows them.
 
