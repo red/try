@@ -1,0 +1,372 @@
+Red [
+	Title:   "Drawn widgets"
+	File:	 %kit.red
+	Tabs:	 4
+	Rights:  "Copyright (C) 2026 Red Foundation. All rights reserved."
+	License: {
+		Distributed under the Boost Software License, Version 1.0.
+		See https://github.com/red/red/blob/master/BSL-License.txt
+	}
+	Notes:	 {
+		Each widget is an object with its own face and its own Draw block. The block is built once, then a change of
+		state only replaces the colors in it.
+	}
+]
+
+kit: context bind [
+	probe-face: make-face 'rich-text						;-- a face of type text can have other sizes than a drawing
+	probe-face/size: 5000x100
+
+	measure: func ["Size of a text on one line of a drawing" text [string!] font [object!] return: [point2D!]][
+		probe-face/font: font
+		probe-face/text: text
+		size-text probe-face
+	]
+
+	show-faces: function ["Shows or hides several faces" faces [block!] visible? [logic!]][
+		foreach face faces [
+			if face/visible? <> visible? [face/visible?: visible?]
+		]
+	]
+
+	load-kept: func [
+		"Returns the values of a file written by the app"
+		file	[file!]
+		return: [block!]								;-- empty if there is no such file
+	][
+		any [
+			all [find read %./ file attempt [load/all file]]	;-- LOAD would ask the web server for an unknown file
+			make block! 20
+		]
+	]
+
+	pressed: none										;-- face under the mouse at the last press
+
+	check-press: func [
+		"Ends the release of a press that was not for the page: a double click on the title bar of a window makes it smaller"
+		face	[object!]
+		event	[event!]
+		return: [word! none!]
+	][
+		switch event/type [
+			down dbl-click [
+				pressed: face
+				none
+			]
+			up [either same? pressed face [pressed: none]['done]]
+		]
+	]
+
+	;-- Buttons
+
+	button!: object [
+		look:	  'plain								;-- name in THEME/LOOKS
+		text:	  none
+		icon:	  none									;-- name in ART/ICONS
+		icon-last?: no									;-- the icon comes after the text
+		font:	  none
+		height:	  32
+		width:	  none									;-- else the width of the content
+		padding:  12
+		radius:	  8
+		action:	  none									;-- function called by a click
+		selected?: no
+		face:	  none
+		state:	  'normal
+		colors:	  none									;-- places of the colors in the Draw block
+	]
+
+	make-button: function [
+		"Returns a button with its face"
+		spec	[block!]
+		return: [object!]
+	][
+		button: make button! spec
+		button/font: any [button/font theme/fonts/label]
+		button/face: make face! [
+			type: 'base
+			offset: 0x0
+			color: clear-color
+			options: [cursor: hand]
+			actors: button-actors
+		]
+		button/face/extra: button
+		draw-button button
+		button
+	]
+
+	draw-button: function ["Makes the drawing again, after a change of the text or of the icon" button [object!]][
+		room: either button/text [measure button/text button/font][0x0]
+		wide: room/x + case [
+			none? button/icon [0]
+			button/text		  [23]
+			true			  [16]
+		]
+		width: any [button/width to integer! button/padding * 2 + wide + 1]
+		x: width - wide / 2
+		y: button/height / 2
+		commands: compose [
+			line-width 1 pen black fill-pen black
+			box (0.5, 0.5) (as-point2D width - 0.5 button/height - 0.5) (button/radius)
+			pen black fill-pen black
+		]
+		button/colors: reduce [at commands 6 at commands 4 at commands 12 at commands 14]
+		if button/icon [
+			place: x
+			either button/icon-last? [place: x + room/x + 7][x: x + 23]
+			append commands compose/only [translate (as-point2D place y - 8) (art/icons/(button/icon))]
+		]
+		if button/text [append commands compose [font (button/font) text (as-point2D x y - (room/y / 2)) (button/text)]]
+		button/face/size: as-pair width button/height
+		paint-button button button/state
+		button/face/draw: commands
+	]
+
+	paint-button: function [
+		"Changes the colors for another state"
+		button	[object!]
+		state	[word!]
+		/local fill border ink fill-place border-place ink-place icon-place
+	][
+		button/state: state
+		if button/selected? [state: 'selected]
+		set [fill border ink] select theme/looks/(button/look) state
+		set [fill-place border-place ink-place icon-place] button/colors
+		fill-place/1: fill
+		border-place/1: border
+		ink-place/1: ink
+		icon-place/1: ink
+	]
+
+	set-label: func ["Changes the text of a button" button [object!] text [string!]][
+		if button/text <> text [
+			button/text: text
+			draw-button button
+		]
+	]
+
+	set-padding: func ["Changes the space beside the text of a button" button [object!] padding [integer!]][
+		if button/padding <> padding [
+			button/padding: padding
+			draw-button button
+		]
+	]
+
+	select-button: func ["Marks a button as the current one" button [object!] selected? [logic!]][
+		button/selected?: selected?
+		paint-button button button/state
+	]
+
+	button-actors: object [
+		on-over: func [face [object!] event [event!]][paint-button face/extra pick [normal hover] event/away?]
+		on-down: func [face [object!] event [event!]][paint-button face/extra 'pressed]
+		on-up:	 func [face [object!] event [event!] /local button][
+			button: face/extra
+			paint-button button 'hover
+			if within? event/offset 0x0 face/size [button/action]
+		]
+	]
+
+	place-buttons: function [
+		"Puts buttons in a row, from the left or from the right"
+		buttons [block!]
+		from	[pair!]									;-- middle of the side where the row starts
+		gap		[integer!]								;-- negative to go to the left
+	][
+		x: from/x
+		foreach button buttons [
+			if button/face/visible? [
+				size: button/face/size
+				if gap < 0 [x: x - size/x]
+				button/face/offset: as-pair x from/y - (size/y / 2)
+				if gap > 0 [x: x + size/x]
+				x: x + gap
+			]
+		]
+	]
+
+	;-- Cards with a title bar
+
+	card!: object [
+		title:	none
+		icon:	none
+		face:	none
+		offset: 0x0
+		size:	0x0
+		label:	none									;-- place of the title in the Draw block
+	]
+
+	card-margin: 32										;-- room for the shadow
+	card-bar:	 44										;-- height of the title bar
+	card-radius: 12										;-- of the corners: the text above them stops there
+
+	make-card: function [spec [block!] return: [object!]][
+		card: make card! spec
+		card/face: make face! [
+			type: 'base
+			color: clear-color
+			enabled?: no
+		]
+		card
+	]
+
+	place-card: function [card [object!] offset [pair!] size [pair!]][
+		card/offset: offset
+		card/size: size
+		low: 1x1 * card-margin
+		high: low + size
+		body: as-pair low/x low/y + card-bar
+		commands: compose/only [
+			pen off fill-pen title-color
+			shadow 0x10 26 -6 card-shadow box (low) (high) (card-radius) shadow off
+			fill-pen card-color
+			box (body) (high) (card-radius)
+			box (body) (as-pair high/x body/y + 14)
+			fill-pen card-line box (body - 0x1) (as-pair high/x body/y)
+			line-width 1 pen card-line fill-pen off
+			box (low + (0.5, 0.5)) (high - (0.5, 0.5)) (card-radius)
+			pen card-ink fill-pen card-ink
+			translate (low + 16x14) (art/icons/(card/icon))
+			font (theme/fonts/label) pen text-ink text (low + 42x13) (card/title)
+		]
+		card/label: back tail commands
+		card/face/offset: offset - low
+		card/face/size: size + (2 * low)
+		card/face/draw: commands
+	]
+
+	set-title: func ["Changes the title of a card" card [object!] title [string!]][
+		card/title: title
+		if card/label [card/label/1: title]
+	]
+
+	;-- Panels with a content that moves up and down
+
+	scroller!: object [
+		face:	 none									;-- shows a part of the content
+		content: none
+		bar:	 none
+		place:	 0.0									;-- pixels hidden above
+		aim:	 0.0									;-- where PLACE goes, step by step
+		grip:	 none									;-- [mouse place] while the content or the bar is dragged
+		moved?:	 no										;-- the last press was not a click
+	]
+
+	make-scroller: function [return: [object!]][
+		scroller: make scroller! []
+		scroller/content: make face! [
+			type: 'panel
+			offset: 0x0
+			size: 0x0
+			color: page-color							;-- a panel cannot be transparent on Windows
+			pane: make block! 40
+		]
+		scroller/bar: make face! [
+			type: 'base
+			size: 8x40
+			color: clear-color
+			visible?: no
+			flags: [all-over]
+			draw: copy [pen off fill-pen grip-color box 1x0 7x40 3]
+			actors: bar-actors
+		]
+		scroller/face: make face! [
+			type: 'panel
+			offset: 0x0
+			size: 0x0
+			color: page-color							;-- a panel cannot be transparent on Windows
+			pane: reduce [scroller/content scroller/bar]
+			actors: scroller-actors
+		]
+		scroller/face/extra: scroller/bar/extra: scroller/content/extra: scroller
+		scroller
+	]
+
+	get-limit: func ["Highest place" scroller [object!] return: [number!]][
+		max 0 scroller/content/size/y - scroller/face/size/y
+	]
+
+	scroll-to: function [scroller [object!] place [number!]][
+		limit: get-limit scroller
+		scroller/place: to float! max 0 min place limit
+		scroller/content/offset: as-pair 0 negate round/to scroller/place 1
+		bar: scroller/bar
+		either limit > 0 [
+			room: scroller/face/size
+			long: to integer! max 32 room/y * room/y / scroller/content/size/y
+			bar/size: as-pair 8 long
+			bar/offset: as-pair room/x - 9 to integer! room/y - long * scroller/place / limit
+			bar/draw/7: as-pair 7 long
+			unless bar/visible? [bar/visible?: yes]
+		][
+			if bar/visible? [bar/visible?: no]
+		]
+	]
+
+	slide-to: func ["Scrolls step by step" scroller [object!] place [number!]][
+		scroller/aim: to float! max 0 min place get-limit scroller
+		unless scroller/face/rate [scroller/face/rate: 60]	;-- a new value would restart the timer
+	]
+
+	scroller-actors: object [
+		on-wheel: func [face [object!] event [event!] /local scroller][
+			scroller: face/extra
+			slide-to scroller (either face/rate [scroller/aim][scroller/place]) - (event/picked * 90)
+		]
+		on-time: func [face [object!] event [event!] /local scroller step][
+			scroller: face/extra
+			step: scroller/aim - scroller/place
+			either 1.0 > absolute step [
+				face/rate: none
+				scroll-to scroller scroller/aim
+			][
+				scroll-to scroller scroller/place + (step * 0.3)
+			]
+		]
+		on-down: func [face [object!] event [event!] /local scroller][
+			scroller: face/extra
+			scroller/moved?: no
+			scroller/grip: reduce [get-mouse scroller event scroller/place]
+		]
+		on-over: func [face [object!] event [event!] /local scroller step][
+			scroller: face/extra
+			if all [scroller/grip event/down?][
+				step: scroller/grip/1 - get-mouse scroller event
+				if 6 < absolute step [scroller/moved?: yes]
+				if scroller/moved? [scroll-to scroller scroller/grip/2 + step]
+			]
+		]
+		on-up: func [face [object!] event [event!]][face/extra/grip: none]
+	]
+
+	get-mouse: function ["Height of the mouse in the panel" scroller [object!] event [event!] return: [number!]][
+		face: event/face
+		y: event/offset/y
+		while [not same? face scroller/face][
+			y: y + face/offset/y
+			face: face/parent
+		]
+		y
+	]
+
+	bar-actors: object [
+		on-down: func [face [object!] event [event!] /local scroller][
+			scroller: face/extra
+			scroller/grip: reduce [get-mouse scroller event scroller/place]
+			'done
+		]
+		on-over: func [face [object!] event [event!] /local scroller room][
+			scroller: face/extra
+			face/draw/4: pick [grip-color grip-lit] event/away?
+			if all [scroller/grip event/down?][
+				room: max 1 scroller/face/size/y - face/size/y
+				scroll-to scroller scroller/grip/2 + ((get-mouse scroller event) - scroller/grip/1 * (get-limit scroller) / room)
+			]
+			'done
+		]
+		on-up: func [face [object!] event [event!]][
+			face/extra/grip: none
+			'done
+		]
+	]
+] theme/colors
