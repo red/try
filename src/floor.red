@@ -45,7 +45,8 @@ floor: context bind [
 		make-palette
 		face: make face! [
 			type: 'base
-			color: glass-color
+			color: page-color
+			options: [ground: page-color]
 			flags: [all-over]
 			actors: object [
 				on-over: func [face [object!] event [event!]][
@@ -103,13 +104,14 @@ floor: context bind [
 			border: place/x - border // (2 * half/x) + border	;-- the blocks are aligned with the tower
 			as-pair place/x round/to place/y 2 * half/y
 		][none]
+		shift: either place [place/x - 777][border - 195]	;-- all the widths have the blocks of 1440 pixels, or of 390
 		repeat row size/y / half/y + 3 [
 			y: row - 2 * half/y
 			x: border + pick [0 35] even? row
 			while [x < (size/x + half/x)][
 				center: as-pair x y
-				if (find-noise x y) < power max 0.0 (x - border / 480.0) 1.5 [
-					unless all [base under-tower? center][add-block center]
+				if (find-noise x - shift y) < power max 0.0 (x - border / 480.0) 1.5 [
+					unless all [base under-tower? center][add-block center x - shift]
 				]
 				x: x + (2 * half/x)
 			]
@@ -128,9 +130,9 @@ floor: context bind [
 		(away/x / half/x) + (away/y / half/y) < 3.1
 	]
 
-	add-block: function [center [pair!]][
+	add-block: function [center [pair!] x [integer!]][
 		rest: either all [base 190 > distance? center base][0.0][
-			3.5 * (sine center/x * 1.7) * cosine center/y * 2.9 + (center/x * 0.6)
+			3.5 * (sine x * 1.7) * cosine center/y * 2.9 + (x * 0.6)
 		]
 		left: 0 - half * 1x0
 		front: half * 0x1

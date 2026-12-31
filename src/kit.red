@@ -14,6 +14,8 @@ Red [
 ]
 
 kit: context bind [
+	drawn?: not try-red-bridge/page?					;-- few faces have a window: a list or a page draws its content
+
 	probe-face: make-face 'rich-text						;-- a face of type text can have other sizes than a drawing
 	probe-face/size: 5000x100
 
@@ -246,15 +248,50 @@ kit: context bind [
 	card-margin: 32										;-- room for the shadow
 	card-bar:	 44										;-- height of the title bar
 	card-radius: 12										;-- of the corners: the text above them stops there
+	cards:		 make block! 2
+	desk:		 none									;-- draws them under all the other faces, if DRAWN?
 
-	make-card: function [spec [block!] return: [object!]][
+	make-desk: func [return: [object!]][
+		desk: make face! [
+			type: 'base
+			offset: 0x0
+			color: page-color
+			options: [ground: page-color]
+			enabled?: no
+			draw: make block! 20
+		]
+	]
+
+	make-card: function [parent [object!] spec [block!] return: [object!]][
 		card: make card! spec
 		card/face: make face! [
 			type: 'base
 			color: clear-color
 			enabled?: no
 		]
+		append cards card
+		unless drawn? [append parent/pane card/face]
 		card
+	]
+
+	draw-cards: function ["Draws the cards that are shown" size [pair!]][
+		commands: desk/draw
+		modify commands 'owned none						;-- a single refresh, at the end
+		clear commands
+		foreach card cards [
+			if card/face/visible? [repend commands ['translate card/face/offset card/face/draw]]
+		]
+		desk/size: size
+		desk/draw: commands
+	]
+
+	make-shade: func [
+		"Returns the drawing of the shadow of a card"
+		low		[pair! point2D!]
+		high	[pair! point2D!]
+		return: [block!]
+	][
+		compose [pen off fill-pen title-color shadow 0x10 26 -6 card-shadow box (low) (high) (card-radius) shadow off]
 	]
 
 	place-card: function [card [object!] offset [pair!] size [pair!]][
@@ -263,9 +300,8 @@ kit: context bind [
 		low: 1x1 * card-margin
 		high: low + size
 		body: as-pair low/x low/y + card-bar
-		commands: compose/only [
-			pen off fill-pen title-color
-			shadow 0x10 26 -6 card-shadow box (low) (high) (card-radius) shadow off
+		commands: make-shade low high
+		append commands compose/only [
 			fill-pen card-color
 			box (body) (high) (card-radius)
 			box (body) (as-pair high/x body/y + 14)
@@ -288,8 +324,6 @@ kit: context bind [
 	]
 
 	;-- Lists and pages that move up and down
-
-	drawn?: not try-red-bridge/page?					;-- the faces of a content are not in the window, a single face draws them
 
 	scroller!: object [
 		face:	 none									;-- shows a part of the content
@@ -375,6 +409,12 @@ kit: context bind [
 		commands: scroller/face/draw
 		modify commands 'owned none						;-- a single refresh, at the end
 		clear commands
+		foreach card cards [							;-- its shadow goes under the content
+			low: card/offset - scroller/face/offset
+			if all [card/face/visible? low/x < (scroller/face/size/x + card-margin)][
+				append commands make-shade low low + card/size
+			]
+		]
 		top: round/to scroller/place 1
 		end: top + scroller/face/size/y
 		foreach face scroller/faces [

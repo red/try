@@ -6,7 +6,7 @@ Red [
 	File:	 %try-red.red
 	Icon:	 %try-red.ico
 	Tabs:	 4
-	Version: 0.1.14
+	Version: 0.1.15
 	Needs:	 [View JSON CSV WebP]
 	Config:	 [gui-console?: yes red-help?: yes]
 	Rights:  "Copyright (C) 2026 Red Foundation. All rights reserved."

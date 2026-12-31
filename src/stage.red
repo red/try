@@ -12,7 +12,8 @@ Red [
 stage: context bind [
 	face:	none
 	button: none
-	hint:	none
+	hint:	""											;-- text under the button
+	hint-at: none										;-- its place in the Draw block
 
 	start: func [parent [object!] run [function!]][
 		face: make face! [
@@ -32,18 +33,12 @@ stage: context bind [
 			font: theme/fonts/big-label
 			action: :run
 		]
-		hint: make face! [
-			type: 'base
-			color: clear-color
-			font: theme/fonts/hint
-			para: make para! [align: 'center v-align: 'top]
-		]
-		append parent/pane reduce [face button/face hint]
+		append parent/pane reduce [face button/face]
 	]
 
 	show-card: func ["Shows or hides the stage" visible? [logic!]][
 		face/visible?: visible?
-		unless visible? [kit/show-faces reduce [button/face hint] no]
+		unless visible? [kit/show-faces reduce [button/face] no]
 	]
 
 	place: function [offset [pair!] size [pair!]][
@@ -59,11 +54,24 @@ stage: context bind [
 				repend commands ['circle as-pair column * 22 row * 22 1]
 			]
 		]
-		face/draw: commands
+		set 'hint-at tail commands
 		button/face/offset: size - button/face/size / 2 + offset - 0x16
-		hint/size: as-pair size/x - 40 40
-		hint/offset: as-pair offset/x + 20 button/face/offset/y + 54
+		draw-hint
 		runner/set-stage offset size
+	]
+
+	draw-hint: function ["Writes the hint under the button"][
+		commands: head hint-at
+		modify commands 'owned none						;-- a single refresh, at the end
+		clear hint-at
+		append commands compose [font (theme/fonts/small) pen soft-ink]
+		y: button/face/offset/y - face/offset/y + 54
+		foreach line split hint newline [
+			size: kit/measure line theme/fonts/small
+			repend commands ['text as-point2D face/size/x - size/x / 2 y line]
+			y: y + 16
+		]
+		face/draw: commands
 	]
 
 	show-state: function [
@@ -73,7 +81,7 @@ stage: context bind [
 		running? [logic!]
 		waiting	 [file! none!]							;-- the script that runs, until it opens a window
 	][
-		hint/text: rejoin case [
+		set 'hint rejoin case [
 			not running? [[
 				mold file pick [" will open its windows here" " will print its results in the console"] window?
 				either theme/touch? [""]["^/Ctrl+Enter runs it from the editor"]
@@ -81,7 +89,7 @@ stage: context bind [
 			waiting [[mold waiting pick [" is running..." " is running in the console"] window?]]
 			true	[[""]]
 		]
+		if hint-at [draw-hint]							;-- else the first layout does it
 		kit/show-faces reduce [button/face] to logic! all [face/visible? not running?]
-		kit/show-faces reduce [hint] face/visible?
 	]
 ] theme/colors

@@ -168,7 +168,6 @@ theme: context [
 			small-code: make font! compose [name: (code-name) size: 9]
 			body:	  make font! [size: 11]
 			small:	  make font! [size: 9]
-			hint:	  make font! [size: 9]				;-- of a centered text: on Windows, a drawing cannot share it
 			label:	  make font! [size: 10 weight: 600]
 			small-label: make font! [size: 9 weight: 600]
 			card-label: make font! [size: 9 weight: 600]
@@ -184,7 +183,7 @@ theme: context [
 
 	color-fonts: func ["Colors the fonts of the texts that are not drawings"][
 		fonts/body/color: fonts/title/color: fonts/heading/color: fonts/page-title/color: colors/ink
-		fonts/small/color: fonts/hint/color: colors/soft-ink
+		fonts/small/color: colors/soft-ink
 		fonts/card-label/color: colors/card-ink
 	]
 ]

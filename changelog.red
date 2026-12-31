@@ -6,6 +6,13 @@ Red [
 	}
 ]
 [
+	0.1.15 31-Dec-2026 [
+		{Home: the blocks of the floor keep their places when the window changes size. Each new width shuffled them.}
+		#if config/OS = 'Windows [
+			{When you drag a border of the window, its content follows at once. Its parts moved one after the other, and the
+				code and the console kept their old size until the end.}
+		]
+	]
 	0.1.14 30-Dec-2026 [
 		{Tutorials for [JavaScript](?javascript), [Python](?python), [PHP](?php) and [Java](?java): "What will surprise you" explains
 			why the operators of Red have no priorities.}

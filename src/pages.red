@@ -40,6 +40,7 @@ pages: context bind [
 	narrow-width: 1000									;-- size of the page that needs the panels
 	narrow?:	  no
 	started?:	  no
+	sizing?:	  no									;-- a border of the window is dragged
 
 	start: function [
 		contents [object!]								;-- version, examples, lessons and changes
@@ -61,14 +62,21 @@ pages: context bind [
 			flags: find-flags
 			pane: make block! 60
 			actors: object [
+				on-resizing: func [face [object!] event [event!]][set 'sizing? yes]
 				on-resize: func [face [object!] event [event!]][
+					set 'sizing? no
 					if all [started? not find event/flags 'minimized][
-						arrange
-						show-state								;-- another part of the page can appear
+						do-no-sync [							;-- all the parts move at the same time
+							arrange
+							show-state							;-- another part of the page can appear
+						]
+						show face
+						show runner/list-windows				;-- those of the scripts follow, or hide
 					]
 				]
 				on-move: func [face [object!] event [event!]][
-					if all [started? not find event/flags 'minimized][runner/follow-app]
+					if any [sizing? not started? find event/flags 'minimized][exit]	;-- ON-RESIZE follows if SIZING?
+					runner/follow-app
 				]
 				on-close: func [face [object!] event [event!]][
 					keep-code
@@ -84,6 +92,7 @@ pages: context bind [
 			window/size: min 1440x860 to pair! room - runner/frame
 			window/offset: room - window/size - runner/frame / 2 + corner
 		]
+		if kit/drawn? [append window/pane kit/make-desk]
 		home/start window does [open-page 'examples] does [open-page 'tutorials]
 		gallery/start window
 		lessons/start window
@@ -187,10 +196,11 @@ pages: context bind [
 	]
 
 	start-bar: function [][
-		set 'bar make face! [type: 'base color: clear-color enabled?: no]
+		set 'bar make face! [type: 'base size: 0x0 color: clear-color enabled?: no]
 		set 'home-link make face! [
 			type: 'base
 			offset: 0x0
+			size: 0x0
 			color: glass-color
 			options: [cursor: hand]
 			actors: object [on-up: func [face [object!] event [event!]][open-page 'home]]
@@ -278,6 +288,7 @@ pages: context bind [
 			narrow?			  [arrange-narrow size parts]
 			true			  [arrange-wide size]
 		]
+		if kit/drawn? [kit/draw-cards size]
 		kit/show-faces runner/list-windows to logic! any [find parts 'stage all [page = 'home parts <> [home]]]
 	]
 
@@ -324,22 +335,22 @@ pages: context bind [
 			]
 			examples [
 				list: 280
-				gallery/place as-pair 12 top + 14 as-pair list size/y - top - 14
 				room: size - as-pair list + (3 * gap) top + (2 * gap)
 				wide: take-part room/x 53
 				x: list + gap
 				tall: gallery/place-info as-pair x + 4 y wide - 8
 				editor/place as-pair x y + tall + 14 as-pair wide room/y - tall - 14
 				place-stage as-pair x + wide + gap y as-pair room/x - wide room/y
+				gallery/place as-pair 12 top + 14 as-pair list size/y - top - 14	;-- after the card, for its shadow
 			]
 			tutorials [
 				list: 400
-				lessons/place as-pair gap y as-pair list - 4 size/y - y
 				room: size - as-pair list + (3 * gap) top + (2 * gap)
 				wide: take-part room/x 53
 				x: list + gap
 				editor/place as-pair x y as-pair wide room/y
 				place-stage as-pair x + wide + gap y as-pair room/x - wide room/y
+				lessons/place as-pair gap y as-pair list - 4 size/y - y
 			]
 		]
 	]
@@ -435,15 +446,20 @@ pages: context bind [
 		name: kit/measure "Try Red" theme/fonts/brand
 		number: kit/measure version theme/fonts/small
 		x: 79 + to integer! name/x
-		bar/size: as-pair size/x bar-height + 6
-		bar/draw: compose/deep [
-			pen off fill-pen bar-color
-			shadow 0x1 5 0 bar-shadow box 0x0 (as-pair size/x bar-height) shadow off
-			(art/draw-logo either named? [18x7][8x7] 44)
-			font (theme/fonts/brand) pen ink text 72x17 (either named? ["Try Red"][""])
-			font (theme/fonts/small) pen soft-ink text (as-pair x 26) (either named? [version][""])
+		wide: size/x
+		if kit/drawn? [wide: max wide system/view/screens/1/size/x]	;-- a transparent face takes a new size slowly
+		link: as-pair either named? [x][54] bar-height
+		if any [bar/size/x <> wide home-link/size <> link][
+			home-link/size: link
+			bar/size: as-pair wide bar-height + 6
+			bar/draw: compose/deep [
+				pen off fill-pen bar-color
+				shadow 0x1 5 0 bar-shadow box 0x0 (as-pair wide bar-height) shadow off
+				(art/draw-logo either named? [18x7][8x7] 44)
+				font (theme/fonts/brand) pen ink text 72x17 (either named? ["Try Red"][""])
+				font (theme/fonts/small) pen soft-ink text (as-pair x 26) (either named? [version][""])
+			]
 		]
-		home-link/size: as-pair either named? [x][54] bar-height
 		look-switch/offset: as-pair size/x - look-switch/size/x - either named? [20][10] bar-height - look-switch/size/y / 2
 		tabs/1/face/visible?: size/x > 450				;-- a phone only has the logo for this page
 		foreach button tabs [kit/set-padding button min 12 to integer! size/x - 300 / 6]

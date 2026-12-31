@@ -41,7 +41,7 @@ console: context bind [
 	chips-row:	 32										;-- height of a row of them, with the space below
 
 	start: function [parent [object!]][
-		set 'card kit/make-card [title: "Console" icon: 'prompt]
+		set 'card kit/make-card parent [title: "Console" icon: 'prompt]
 		set 'pane text-pane/make-pane [wrap?: yes]
 		pane/on-edit: :color-line
 		pane/on-paste: :paste-lines
@@ -76,7 +76,7 @@ console: context bind [
 			font: theme/fonts/card-label
 			para: make para! [align: 'left v-align: 'top]
 		]
-		append parent/pane reduce [card/face pane/face pane/caret-face buttons/1/face buttons/2/face chips-label]
+		append parent/pane reduce [pane/face pane/caret-face buttons/1/face buttons/2/face chips-label]
 		foreach chip chips [append parent/pane chip/face]
 		append text-pane/panes pane
 	]
